@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sistema de Enfriamiento — Simulación</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0c14;--cs:#13152a;--cc:#1c1f35;--cd:#2a2f52;
+  --cy:#00cfff;--cg:#44ff88;--cr:#ff4d4d;--ca:#ffb84d;--cm:#7880a4;--ct:#e8eaf2;
+  --font:'Space Grotesk',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+body{background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+#app{background:var(--bg);color:var(--ct);font-family:var(--font);border-radius:18px;padding:22px;width:100%;max-width:940px}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.htitle{font-size:14px;font-weight:600;color:var(--cy);letter-spacing:.07em;text-transform:uppercase}
+.bdg{font-size:11px;padding:4px 12px;border-radius:20px;font-weight:500}
+.bn{background:rgba(255,184,77,.12);border:1px solid rgba(255,184,77,.35);color:var(--ca)}
+.bo{background:rgba(255,77,77,.12);border:1px solid rgba(255,77,77,.35);color:var(--cr)}
+.bg{background:rgba(68,255,136,.12);border:1px solid rgba(68,255,136,.35);color:var(--cg)}
+
+/* PARAM PANEL */
+.ppanel{background:var(--cc);border:1px solid var(--cd);border-radius:13px;padding:16px 18px;margin-bottom:14px}
+.ptitle{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--cm);margin-bottom:13px;display:flex;align-items:center;gap:10px}
+.ptitle::after{content:'';flex:1;height:1px;background:var(--cd)}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pfield{display:flex;flex-direction:column;gap:5px}
+.plbl{font-size:10px;color:var(--cm);text-transform:uppercase;letter-spacing:.07em;display:flex;justify-content:space-between;align-items:center}
+.plbl em{font-style:normal;font-family:var(--mono);font-size:12px}
+.emx{color:var(--cr)}.emn{color:var(--cg)}
+.pinwrap{position:relative;display:flex;align-items:center}
+.pin{width:100%;background:#090a12;border:1px solid var(--cd);border-radius:9px;padding:9px 38px 9px 14px;
+  color:var(--ct);font-size:20px;font-weight:500;font-family:var(--mono);outline:none;
+  transition:border-color .2s;-moz-appearance:textfield}
+.pin::-webkit-outer-spin-button,.pin::-webkit-inner-spin-button{-webkit-appearance:none}
+.pmax:focus{border-color:var(--cr)}.pmin:focus{border-color:var(--cg)}
+.punit{position:absolute;right:11px;font-size:13px;color:var(--cm);font-family:var(--mono);pointer-events:none}
+.pstep{display:flex;gap:4px;margin-top:4px}
+.sp{flex:1;background:var(--cs);border:1px solid var(--cd);border-radius:6px;color:var(--cm);font-size:12px;cursor:pointer;padding:4px 0;transition:background .15s,color .15s}
+.sp:hover{background:#222540;color:var(--ct)}
+.phint{font-size:10px;color:var(--cm);margin-top:3px}
+.perr{font-size:10px;color:var(--cr);margin-top:3px;min-height:14px}
+.apbtn{width:100%;margin-top:13px;padding:10px 0;border-radius:9px;border:1px solid var(--cy);
+  background:rgba(0,207,255,.1);color:var(--cy);font-size:12px;font-weight:600;cursor:pointer;
+  letter-spacing:.06em;transition:background .15s;font-family:var(--font)}
+.apbtn:hover{background:rgba(0,207,255,.2)}
+.apbtn:disabled{opacity:.35;cursor:not-allowed}
+
+/* ZONE BAR */
+.zbl{display:flex;justify-content:space-between;font-size:10px;color:var(--cm);font-family:var(--mono);margin-top:13px;margin-bottom:5px}
+.zbar{height:10px;border-radius:5px;overflow:hidden;display:flex;background:#090a12;border:1px solid var(--cd)}
+.zseg{height:100%;transition:flex .4s}
+
+/* METRICS */
+.toprow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin-bottom:13px}
+.mc{background:var(--cc);border:1px solid var(--cd);border-radius:11px;padding:13px 15px}
+.ml{font-size:10px;color:var(--cm);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.mv{font-size:26px;font-weight:600;font-family:var(--mono)}
+.ms{font-size:10px;color:var(--cm);margin-top:3px}
+.hot{color:var(--cr)}.cold{color:var(--cy)}.neu{color:var(--ca)}.ok{color:var(--cg)}
+
+/* CHART + FAN */
+.midrow{display:grid;grid-template-columns:1fr 210px;gap:11px;margin-bottom:13px}
+.cbox{background:#090a12;border:1px solid var(--cd);border-radius:11px;padding:12px 14px}
+.clbl{font-size:10px;color:var(--cm);letter-spacing:.08em;text-transform:uppercase;margin-bottom:7px}
+.side{display:flex;flex-direction:column;gap:11px}
+.fanbox{background:var(--cc);border:1px solid var(--cd);border-radius:11px;padding:16px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;flex:1}
+.fring{width:72px;height:72px;border-radius:50%;border:2px solid rgba(0,207,255,.15);
+  display:flex;align-items:center;justify-content:center;transition:border-color .4s,box-shadow .4s}
+.fring.on{border-color:rgba(0,207,255,.8);box-shadow:0 0 18px rgba(0,207,255,.2)}
+.flbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em}
+.gbox{background:var(--cc);border:1px solid var(--cd);border-radius:11px;padding:12px 14px}
+.gbar2{height:11px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
+.gfill{height:100%;border-radius:5px;transition:width .3s,background .3s}
+.gmks{display:flex;justify-content:space-between;font-size:9px;color:var(--cm);font-family:var(--mono);margin-top:4px}
+
+/* CONTROLS */
+.ctrlrow{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}
+.cc2{background:var(--cc);border:1px solid var(--cd);border-radius:11px;padding:12px 14px}
+.clbl2{font-size:10px;color:var(--cm);text-transform:uppercase;letter-spacing:.07em;
+  display:flex;justify-content:space-between;margin-bottom:7px}
+.clbl2 span{color:var(--cy);font-family:var(--mono);font-size:11px}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;
+  background:var(--cd);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;
+  border-radius:50%;background:var(--cy);cursor:pointer}
+.brow{display:flex;gap:8px;margin-bottom:11px}
+.ab{flex:1;padding:9px 0;border-radius:8px;border:1px solid var(--cd);background:var(--cc);
+  color:var(--ct);font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.05em;
+  transition:background .15s,border-color .15s;font-family:var(--font)}
+.ab:hover{background:var(--cs);border-color:var(--cy)}
+.ab.act{background:rgba(0,207,255,.12);border-color:var(--cy);color:var(--cy)}
+.logbox{background:#090a12;border:1px solid var(--cd);border-radius:11px;padding:10px 14px;
+  max-height:80px;overflow-y:auto;font-family:var(--mono);font-size:11px}
+.ll{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.ll.on{color:var(--cr)}.ll.off{color:var(--cg)}.ll.n{color:var(--cm)}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div class="hdr">
+  <span class="htitle">🌡️ Sistema de Enfriamiento — Parámetros Configurables</span>
+  <span class="bdg bn" id="sbdg">ZONA NEUTRA</span>
+</div>
+
+<!-- PARAM PANEL -->
+<div class="ppanel">
+  <div class="ptitle">Umbrales de temperatura del sistema</div>
+  <div class="pgrid">
+    <div class="pfield">
+      <div class="plbl">Temperatura máxima — activación <em class="emx" id="lv-max">35°C</em></div>
+      <div class="pinwrap">
+        <input class="pin pmax" id="imax" type="number" value="35" min="20" max="80" step="1">
+        <span class="punit">°C</span>
+      </div>
+      <div class="pstep">
+        <button class="sp" data-t="max" data-d="-5">−5</button>
+        <button class="sp" data-t="max" data-d="-1">−1</button>
+        <button class="sp" data-t="max" data-d="+1">+1</button>
+        <button class="sp" data-t="max" data-d="+5">+5</button>
+      </div>
+      <div class="phint">El ventilador se activa cuando la temperatura supera este valor.</div>
+      <div class="perr" id="emax"></div>
+    </div>
+    <div class="pfield">
+      <div class="plbl">Temperatura mínima — desactivación <em class="emn" id="lv-min">25°C</em></div>
+      <div class="pinwrap">
+        <input class="pin pmin" id="imin" type="number" value="25" min="5" max="79" step="1">
+        <span class="punit">°C</span>
+      </div>
+      <div class="pstep">
+        <button class="sp" data-t="min" data-d="-5">−5</button>
+        <button class="sp" data-t="min" data-d="-1">−1</button>
+        <button class="sp" data-t="min" data-d="+1">+1</button>
+        <button class="sp" data-t="min" data-d="+5">+5</button>
+      </div>
+      <div class="phint">El ventilador se apaga cuando la temperatura baja de este valor.</div>
+      <div class="perr" id="emin"></div>
+    </div>
+  </div>
+
+  <!-- ZONE BAR -->
+  <div class="zbl">
+    <span>10°C</span>
+    <span style="color:var(--cg)" id="zl-off">25°C ▼ apagado</span>
+    <span style="color:var(--ca)">ZONA NEUTRA</span>
+    <span style="color:var(--cr)" id="zl-on">35°C ▲ encendido</span>
+    <span>50°C</span>
+  </div>
+  <div class="zbar">
+    <div class="zseg" id="zsc" style="background:rgba(0,207,255,.45)"></div>
+    <div class="zseg" id="zsn" style="background:rgba(255,184,77,.3)"></div>
+    <div class="zseg" id="zsh" style="background:rgba(255,77,77,.45)"></div>
+  </div>
+  <button class="apbtn" id="apbtn">✓ Aplicar parámetros a la simulación</button>
+</div>
+
+<!-- METRICS -->
+<div class="toprow">
+  <div class="mc">
+    <div class="ml">Temperatura actual</div>
+    <div class="mv neu" id="dtemp">30.0°C</div>
+    <div class="ms" id="dtrend">— estable</div>
+  </div>
+  <div class="mc">
+    <div class="ml">Estado del sistema</div>
+    <div class="mv" id="dstate" style="font-size:16px;margin-top:4px;color:var(--ca)">ZONA NEUTRA</div>
+    <div class="ms" id="dcyc">Ciclos de enfriamiento: 0</div>
+  </div>
+  <div class="mc">
+    <div class="ml">Banda de histéresis</div>
+    <div class="mv" id="dband" style="color:var(--cy)">10°C</div>
+    <div class="ms">ancho de zona neutra activa</div>
+  </div>
+</div>
+
+<!-- CHART + FAN -->
+<div class="midrow">
+  <div class="cbox">
+    <div class="clbl">Monitor de temperatura en tiempo real</div>
+    <canvas id="ch" height="162"></canvas>
+  </div>
+  <div class="side">
+    <div class="fanbox">
+      <div class="fring" id="fring">
+        <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+          <circle cx="26" cy="26" r="5" fill="#00cfff" opacity=".8"/>
+          <g id="fblades">
+            <ellipse cx="26" cy="13" rx="5" ry="10" fill="#00cfff" opacity=".5" transform="rotate(0 26 26)"/>
+            <ellipse cx="26" cy="13" rx="5" ry="10" fill="#00cfff" opacity=".5" transform="rotate(90 26 26)"/>
+            <ellipse cx="26" cy="13" rx="5" ry="10" fill="#00cfff" opacity=".5" transform="rotate(180 26 26)"/>
+            <ellipse cx="26" cy="13" rx="5" ry="10" fill="#00cfff" opacity=".5" transform="rotate(270 26 26)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="flbl" id="flbl" style="color:var(--cm)">Apagado</div>
+      <div style="font-size:10px;color:var(--cm);text-align:center;line-height:1.8" id="fthr">Enc: 35°C<br>Apa: 25°C</div>
+    </div>
+    <div class="gbox">
+      <div class="clbl" style="margin-bottom:6px">Nivel térmico</div>
+      <div class="gbar2"><div class="gfill" id="gfl" style="width:50%;background:var(--ca)"></div></div>
+      <div class="gmks"><span>10</span><span id="gmoff">25</span><span id="gmon">35</span><span>50</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTROLS -->
+<div class="ctrlrow">
+  <div class="cc2">
+    <div class="clbl2">Temperatura ambiente <span id="lamb">32°C</span></div>
+    <input type="range" id="slamb" min="5" max="80" step="1" value="32">
+  </div>
+  <div class="cc2">
+    <div class="clbl2">Velocidad de simulación <span id="lspd">2x</span></div>
+    <input type="range" id="slspd" min="1" max="5" step="1" value="2">
+  </div>
+</div>
+
+<div class="brow">
+  <button class="ab act" id="brun">⏸ Pausar</button>
+  <button class="ab" id="bheat">🔥 Forzar Calor</button>
+  <button class="ab" id="bcold">❄️ Forzar Frío</button>
+  <button class="ab" id="breset">↺ Reiniciar</button>
+</div>
+
+<div class="logbox" id="lbox">
+  <div class="ll n">[00:00] Sistema iniciado — ON: 35°C | OFF: 25°C | Banda neutra: 10°C</div>
+</div>
+</div>
+
+<script>
+(function(){
+  let UON=35,UOFF=25,temp=30,cool=false,run=true,forced=null;
+  let fanA=0,fanV=0,cycles=0,tick=0,lc=0,ambT=32,spd=2;
+  let hT=[],hC=[],MAX_H=60;
+
+  const cv=document.getElementById('ch'),ctx=cv.getContext('2d');
+  const blades=document.getElementById('fblades'),fring=document.getElementById('fring');
+  const flbl=document.getElementById('flbl'),fthr=document.getElementById('fthr');
+  const gfl=document.getElementById('gfl');
+  const dtemp=document.getElementById('dtemp'),dstate=document.getElementById('dstate');
+  const dtrend=document.getElementById('dtrend'),dcyc=document.getElementById('dcyc');
+  const dband=document.getElementById('dband'),sbdg=document.getElementById('sbdg');
+  const lbox=document.getElementById('lbox');
+  const imax=document.getElementById('imax'),imin=document.getElementById('imin');
+  const apbtn=document.getElementById('apbtn');
+  const emax=document.getElementById('emax'),emin=document.getElementById('emin');
+  const lvmax=document.getElementById('lv-max'),lvmin=document.getElementById('lv-min');
+  const zsc=document.getElementById('zsc'),zsn=document.getElementById('zsn'),zsh=document.getElementById('zsh');
+  const zloff=document.getElementById('zl-off'),zlon=document.getElementById('zl-on');
+  const gmoff=document.getElementById('gmoff'),gmon=document.getElementById('gmon');
+  const brun=document.getElementById('brun'),bheat=document.getElementById('bheat');
+  const bcold=document.getElementById('bcold'),breset=document.getElementById('breset');
+
+  function p2(n){return String(Math.floor(n)).padStart(2,'0')}
+  function ts(){const s=Math.floor(tick*.5);return p2(Math.floor(s/60))+':'+p2(s%60)}
+
+  function log(txt,cls){
+    if(lc>100){const f=lbox.querySelector('.ll');if(f)f.remove()}
+    const d=document.createElement('div');
+    d.className='ll '+cls;d.textContent='['+ts()+'] '+txt;
+    lbox.appendChild(d);lbox.scrollTop=lbox.scrollHeight;lc++;
+  }
+
+  function updateZone(){
+    const r=50-10;
+    const c=Math.max(0,((UOFF-10)/r*100)).toFixed(1);
+    const n=Math.max(0,((UON-UOFF)/r*100)).toFixed(1);
+    const h=Math.max(0,(100-parseFloat(c)-parseFloat(n))).toFixed(1);
+    zsc.style.flex=c;zsn.style.flex=n;zsh.style.flex=h;
+    zloff.textContent=UOFF+'°C ▼ apagado';
+    zlon.textContent=UON+'°C ▲ encendido';
+    gmoff.textContent=UOFF;gmon.textContent=UON;
+    fthr.innerHTML='Enc: '+UON+'°C<br>Apa: '+UOFF+'°C';
+    dband.textContent=(UON-UOFF)+'°C';
+  }
+
+  function validate(){
+    const vx=parseInt(imax.value),vn=parseInt(imin.value);
+    let ok=true;emax.textContent='';emin.textContent='';
+    if(isNaN(vx)||vx<20||vx>80){emax.textContent='Rango válido: 20 – 80°C';ok=false}
+    if(isNaN(vn)||vn<5||vn>79){emin.textContent='Rango válido: 5 – 79°C';ok=false}
+    if(ok&&vn>=vx){emin.textContent='El mínimo debe ser menor que el máximo';ok=false}
+    if(ok&&(vx-vn)<2){emin.textContent='La banda neutra debe ser ≥ 2°C';ok=false}
+    apbtn.disabled=!ok;
+    if(ok){lvmax.textContent=vx+'°C';lvmin.textContent=vn+'°C'}
+    return ok?{vx,vn}:null;
+  }
+
+  imax.addEventListener('input',validate);
+  imin.addEventListener('input',validate);
+
+  document.querySelectorAll('.sp').forEach(b=>{
+    b.addEventListener('click',function(){
+      const t=this.dataset.t,d=parseInt(this.dataset.d);
+      if(t==='max') imax.value=Math.max(20,Math.min(80,parseInt(imax.value||35)+d));
+      else          imin.value=Math.max(5, Math.min(79,parseInt(imin.value||25)+d));
+      validate();
+    });
+  });
+
+  apbtn.addEventListener('click',function(){
+    const r=validate();if(!r)return;
+    const oldOn=UON,oldOff=UOFF;
+    UON=r.vx;UOFF=r.vn;
+    if(temp>UON)cool=true;else if(temp<UOFF)cool=false;
+    updateZone();
+    log('Parámetros actualizados — ON: '+UON+'°C | OFF: '+UOFF+'°C | Banda: '+(UON-UOFF)+'°C (antes: '+oldOn+'/'+oldOff+'°C)','n');
+  });
+
+  function draw(){
+    const W=cv.width=cv.offsetWidth||420;
+    const H=cv.height=162;
+    ctx.clearRect(0,0,W,H);
+    const mn=10,mx=50,p={l:34,r:8,t:8,b:20};
+    const cW=W-p.l-p.r,cH=H-p.t-p.b;
+    const xP=i=>p.l+(i/(MAX_H-1))*cW;
+    const yP=t=>p.t+(1-(t-mn)/(mx-mn))*cH;
+
+    // Grid
+    ctx.strokeStyle='rgba(42,47,82,.7)';ctx.lineWidth=.5;
+    [10,20,25,30,35,40,50].forEach(t=>{
+      const y=yP(t);ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(W-p.r,y);ctx.stroke();
+      ctx.fillStyle='rgba(120,128,164,.5)';ctx.font='8px monospace';ctx.fillText(t+'°',3,y+3);
+    });
+    // Neutral zone
+    const yOn=yP(UON),yOff=yP(UOFF);
+    ctx.fillStyle='rgba(255,255,255,.025)';ctx.fillRect(p.l,yOn,cW,yOff-yOn);
+    // Threshold lines
+    ctx.setLineDash([5,4]);ctx.lineWidth=1;
+    ctx.strokeStyle='rgba(255,77,77,.6)';ctx.beginPath();ctx.moveTo(p.l,yOn);ctx.lineTo(W-p.r,yOn);ctx.stroke();
+    ctx.strokeStyle='rgba(68,255,136,.6)';ctx.beginPath();ctx.moveTo(p.l,yOff);ctx.lineTo(W-p.r,yOff);ctx.stroke();
+    ctx.setLineDash([]);
+    // Label thresholds
+    ctx.fillStyle='rgba(255,77,77,.7)';ctx.font='bold 9px monospace';ctx.fillText(UON+'°',W-p.r-22,yOn-3);
+    ctx.fillStyle='rgba(68,255,136,.7)';ctx.fillText(UOFF+'°',W-p.r-22,yOff+10);
+
+    if(hT.length<2)return;
+    const off=MAX_H-hT.length;
+    // Area
+    const gr=ctx.createLinearGradient(0,p.t,0,H-p.b);
+    gr.addColorStop(0,'rgba(0,207,255,.18)');gr.addColorStop(1,'rgba(0,207,255,0)');
+    ctx.beginPath();ctx.moveTo(xP(off),yP(hT[0]));
+    for(let i=1;i<hT.length;i++)ctx.lineTo(xP(i+off),yP(hT[i]));
+    ctx.lineTo(xP(hT.length-1+off),H-p.b);ctx.lineTo(xP(off),H-p.b);ctx.closePath();
+    ctx.fillStyle=gr;ctx.fill();
+    // Line
+    ctx.beginPath();ctx.moveTo(xP(off),yP(hT[0]));
+    for(let i=1;i<hT.length;i++)ctx.lineTo(xP(i+off),yP(hT[i]));
+    ctx.strokeStyle='#00cfff';ctx.lineWidth=2;ctx.stroke();
+    // Dots
+    for(let i=0;i<hT.length;i+=3){
+      ctx.beginPath();ctx.arc(xP(i+off),yP(hT[i]),3,0,Math.PI*2);
+      ctx.fillStyle=hC[i]?'rgba(255,77,77,.85)':'rgba(68,255,136,.85)';ctx.fill();
+    }
+    // Current label
+    const lx=xP(hT.length-1+off),ly=yP(temp);
+    ctx.fillStyle=cool?'#ff4d4d':temp<UOFF?'#44ff88':'#ffb84d';
+    ctx.font='bold 10px monospace';
+    ctx.fillText(temp.toFixed(1)+'°C',Math.min(lx+5,W-38),ly-4);
+  }
+
+  // Fan animation
+  requestAnimationFrame(function loop(){
+    fanV=cool?Math.min(fanV+.08,7):Math.max(fanV-.05,0);
+    fanA=(fanA+fanV)%360;
+    blades.setAttribute('transform','rotate('+fanA+' 26 26)');
+    fring.classList.toggle('on',fanV>1);
+    requestAnimationFrame(loop);
+  });
+
+  function ui(){
+    const col=cool?'hot':temp<UOFF?'cold':'neu';
+    dtemp.textContent=temp.toFixed(1)+'°C';dtemp.className='mv '+col;
+    dtrend.textContent=cool?'↓ enfriando activamente':temp>=ambT?'↑ absorbiendo calor ambiental':'→ equilibrando';
+    if(cool){
+      dstate.textContent='ENFRIAMIENTO ACTIVO';dstate.style.color='#ff4d4d';
+      flbl.textContent='ACTIVO';flbl.style.color='#00cfff';
+      sbdg.textContent='ENFRIANDO';sbdg.className='bdg bo';
+    }else if(temp<UOFF){
+      dstate.textContent='TEMPERATURA OK';dstate.style.color='#44ff88';
+      flbl.textContent='Apagado';flbl.style.color='#7880a4';
+      sbdg.textContent='SISTEMA OK';sbdg.className='bdg bg';
+    }else{
+      dstate.textContent='ZONA NEUTRA';dstate.style.color='#ffb84d';
+      flbl.textContent='En espera';flbl.style.color='#7880a4';
+      sbdg.textContent='ZONA NEUTRA';sbdg.className='bdg bn';
+    }
+    dcyc.textContent='Ciclos de enfriamiento: '+cycles;
+    const pct=Math.max(0,Math.min(100,(temp-10)/(50-10)*100));
+    gfl.style.width=pct+'%';
+    gfl.style.background=cool?'#ff4d4d':temp<UOFF?'#00cfff':'#ffb84d';
+  }
+
+  let prev=false,iid=null;
+  function step(){
+    if(!run)return;
+    const n=(Math.random()-.5)*.35;
+    if(forced==='heat') temp+=.55*spd+Math.abs(n);
+    else if(forced==='cold') temp-=.55*spd+Math.abs(n);
+    else{
+      if(cool) temp-=.4*spd+n*.5;
+      else     temp+=(ambT-temp)*.045*spd+n*.3;
+    }
+    temp=Math.max(10,Math.min(50,temp));
+    prev=cool;
+    if(temp>UON)cool=true;else if(temp<UOFF)cool=false;
+    if(cool&&!prev){
+      cycles++;
+      log('⚠ ALERTA: '+temp.toFixed(1)+'°C supera '+UON+'°C → Sistema de enfriamiento ACTIVADO','on');
+    }else if(!cool&&prev){
+      log('✓ OK: '+temp.toFixed(1)+'°C baja de '+UOFF+'°C → Sistema de enfriamiento APAGADO','off');
+    }
+    tick++;
+    hT.push(parseFloat(temp.toFixed(2)));hC.push(cool);
+    if(hT.length>MAX_H){hT.shift();hC.shift()}
+    ui();draw();
+  }
+
+  function startLoop(){
+    if(iid)clearInterval(iid);
+    iid=setInterval(step,Math.max(100,400-spd*65));
+  }
+  startLoop();
+
+  document.getElementById('slamb').addEventListener('input',function(){
+    ambT=+this.value;document.getElementById('lamb').textContent=this.value+'°C';
+  });
+  document.getElementById('slspd').addEventListener('input',function(){
+    spd=+this.value;document.getElementById('lspd').textContent=this.value+'x';startLoop();
+  });
+
+  brun.addEventListener('click',function(){
+    run=!run;
+    this.textContent=run?'⏸ Pausar':'▶ Reanudar';
+    this.classList.toggle('act',run);
+    log(run?'Simulación reanudada':'Simulación pausada','n');
+  });
+  bheat.addEventListener('click',function(){
+    if(forced==='heat'){forced=null;this.classList.remove('act');this.textContent='🔥 Forzar Calor'}
+    else{forced='heat';this.classList.add('act');this.textContent='🔥 Calor activo';
+      bcold.classList.remove('act');bcold.textContent='❄️ Forzar Frío';
+      log('Fuente de calor externa aplicada','on')}
+  });
+  bcold.addEventListener('click',function(){
+    if(forced==='cold'){forced=null;this.classList.remove('act');this.textContent='❄️ Forzar Frío'}
+    else{forced='cold';this.classList.add('act');this.textContent='❄️ Frío activo';
+      bheat.classList.remove('act');bheat.textContent='🔥 Forzar Calor';
+      log('Fuente de frío externa aplicada','off')}
+  });
+  breset.addEventListener('click',function(){
+    temp=30;cool=false;cycles=0;tick=0;lc=0;forced=null;hT=[];hC=[];
+    bheat.classList.remove('act');bheat.textContent='🔥 Forzar Calor';
+    bcold.classList.remove('act');bcold.textContent='❄️ Forzar Frío';
+    lbox.innerHTML='<div class="ll n">[00:00] Sistema reiniciado — ON: '+UON+'°C | OFF: '+UOFF+'°C | Banda: '+(UON-UOFF)+'°C</div>';
+    ui();draw();
+  });
+
+  updateZone();ui();
+})();
+</script>
+</body>
+</html>
